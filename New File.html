@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#12161f" />
+  <title>Prince FF Store</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --silver-surface: linear-gradient(165deg, rgba(226, 232, 240, 0.14), rgba(148, 163, 184, 0.06));
+      --silver-card: linear-gradient(180deg, rgba(241, 245, 249, 0.12), rgba(30, 41, 59, 0.78));
+      --silver-border: rgba(203, 213, 225, 0.28);
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --silver-hi: #e2e8f0;
+      --accent: #38bdf8;
+      --tg: #229ed9;
+      --wa: #25d366;
+      --danger: #ef4444;
+      --radius: 18px;
+      --bg-blur: 6px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; min-height: 100%;
+      background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, Roboto, "Segoe UI", sans-serif;
+      font-weight: 700; overflow-x: hidden;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; font-weight: 700; }
+
+    #bgLayer {
+      position: fixed; inset: -24px; z-index: -2;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(226, 232, 240, 0.16), transparent 45%),
+        radial-gradient(circle at 85% 20%, rgba(148, 163, 184, 0.14), transparent 50%),
+        linear-gradient(180deg, #111622 0%, #090c12 100%);
+      background-size: cover; background-position: center;
+      filter: blur(var(--bg-blur)); transform: scale(1.06); pointer-events: none;
+    }
+    #bgVignette { position: fixed; inset: 0; z-index: -1; background: rgba(9, 12, 18, 0.56); pointer-events: none; }
+
+    #splash {
+      position: fixed; inset: 0; z-index: 9999;
+      background: radial-gradient(circle at top, #273043 0%, #090c12 72%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 14px; transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    #splash.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+    .splash-ring {
+      width: 132px; height: 132px; border-radius: 36px; padding: 3px;
+      background: linear-gradient(135deg, #f8fafc, #64748b, #38bdf8);
+      box-shadow: 0 0 42px rgba(56, 189, 248, 0.28), 0 24px 50px rgba(0, 0, 0, 0.78);
+    }
+    .splash-ring img { width: 100%; height: 100%; object-fit: cover; border-radius: 33px; background: #0f172a; display: block; }
+    .splash-title {
+      font-size: 24px; font-weight: 900;
+      background: linear-gradient(90deg, #ffffff, #cbd5e1, #38bdf8, #f59e0b);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .splash-bar { width: 190px; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.14); overflow: hidden; }
+    .splash-bar > div { height: 100%; width: 0%; background: linear-gradient(90deg, #e2e8f0, #38bdf8); transition: width 0.2s ease; }
+    .splash-status { font-size: 11px; color: var(--muted); letter-spacing: 1.2px; font-weight: 800; }
+
+    .app {
+      max-width: 560px; margin: 0 auto; padding: 14px;
+      padding-top: max(14px, env(safe-area-inset-top)); padding-bottom: 104px;
+    }
+    .card {
+      background: var(--silver-card); backdrop-filter: blur(12px);
+      border: 1px solid var(--silver-border); border-radius: var(--radius);
+      padding: 14px; margin-bottom: 12px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 14px 30px rgba(0,0,0,0.42);
+    }
+
+    .header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .brand-logo {
+      width: 50px; height: 50px; border-radius: 15px; object-fit: cover;
+      border: 1.5px solid rgba(248, 250, 252, 0.55); background: #0f172a; flex-shrink: 0; cursor: pointer;
+    }
+    .brand-title {
+      margin: 0; font-size: 19px; font-weight: 900;
+      background: linear-gradient(90deg, #ffffff 0%, #cbd5e1 45%, #38bdf8 80%, #f59e0b 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .brand-sub { margin: 2px 0 0; font-size: 11.5px; color: var(--muted); font-weight: 800; }
+
+    .desc-popup {
+      background: var(--silver-surface); border: 1px solid var(--silver-border);
+      border-radius: 15px; padding: 11px 13px; margin-bottom: 12px;
+      font-size: 12.5px; font-weight: 800; color: #f1f5f9; line-height: 1.45;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.16);
+    }
+
+    .btn {
+      border: 1px solid var(--silver-border);
+      background: linear-gradient(180deg, rgba(241,245,249,0.16), rgba(51,65,85,0.68));
+      color: #f8fafc; padding: 8px 11px; border-radius: 11px; font-size: 12px; font-weight: 800;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn.primary { background: linear-gradient(135deg, #38bdf8, #1d4ed8); border-color: rgba(255,255,255,0.25); color: #fff; }
+    .btn.wa { background: linear-gradient(135deg, #22c55e, #15803d); border-color: rgba(255,255,255,0.22); color: #fff; }
+    .btn.tg { background: linear-gradient(135deg, #38bdf8, #0284c7); border-color: rgba(255,255,255,0.22); color: #fff; }
+    .btn.danger { background: rgba(239,68,68,0.22); border-color: rgba(248,113,113,0.45); color: #fecaca; }
+
+    .hero-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+
+    .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .section-head h3 { margin: 0; font-size: 15px; font-weight: 900; }
+    .count { font-size: 11.5px; color: var(--muted); font-weight: 800; }
+
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .tab {
+      border: 1px solid var(--silver-border); background: rgba(15,23,42,0.65); color: var(--muted);
+      padding: 8px 6px; border-radius: 11px; font-size: 11.5px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    }
+    .tab.active { background: linear-gradient(180deg, rgba(248,250,252,0.25), rgba(100,116,139,0.45)); color: #fff; border-color: #f8fafc; }
+
+    .sort-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .select, .input, .textarea {
+      width: 100%; background: rgba(9,12,18,0.8); border: 1px solid var(--silver-border);
+      border-radius: 11px; padding: 9px 11px; font-size: 13px; font-weight: 700; color: #f8fafc; outline: none;
+    }
+    .prefix-box {
+      display: flex; align-items: center; background: rgba(9,12,18,0.8);
+      border: 1px solid var(--silver-border); border-radius: 11px; overflow: hidden;
+    }
+    .prefix-tag { padding: 9px 10px; background: rgba(56,189,248,0.18); color: #7dd3fc; font-weight: 900; border-right: 1px solid var(--silver-border); }
+    .prefix-box input { border: none; background: transparent; padding: 9px 11px; width: 100%; outline: none; }
+
+    .id-list { display: flex; flex-direction: column; gap: 11px; }
+    .id-card {
+      background: linear-gradient(165deg, rgba(226,232,240,0.12), rgba(15,23,42,0.85));
+      border: 1px solid var(--silver-border); border-radius: 16px; overflow: hidden;
+    }
+    .id-thumb { width: 100%; height: 185px; object-fit: cover; display: block; background: #0f172a; }
+    .id-body { padding: 12px; }
+    .id-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .id-title { margin: 0; font-size: 15px; font-weight: 900; }
+    .id-price { font-size: 15.5px; font-weight: 900; color: #7dd3fc; white-space: nowrap; }
+    .id-meta { margin: 6px 0 8px; font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; align-items: center; }
+    .mini-badge {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 800;
+      padding: 3px 8px; border-radius: 999px; background: rgba(15,23,42,0.8); border: 1px solid var(--silver-border);
+    }
+    .chip { display: inline-block; font-size: 10.5px; font-weight: 900; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--silver-border); margin-bottom: 9px; }
+    .chip.sold { color: #fecaca; border-color: rgba(248,113,113,0.45); background: rgba(239,68,68,0.16); }
+    .chip.avail { color: #bbf7d0; border-color: rgba(74,222,128,0.45); background: rgba(34,197,94,0.16); }
+    .id-actions-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .admin-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .empty { text-align: center; padding: 24px 12px; border: 1px dashed var(--silver-border); border-radius: 13px; color: var(--muted); font-size: 13px; }
+
+    .picker-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .picker-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .picker-btn {
+      border: 1px solid var(--silver-border); background: rgba(15,23,42,0.75);
+      border-radius: 10px; padding: 7px 6px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10.5px;
+    }
+    .picker-btn.active { border-color: #38bdf8; background: rgba(56,189,248,0.22); }
+
+    .upload-zone {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      border: 1.5px dashed rgba(56,189,248,0.55); background: rgba(15,23,42,0.65);
+      padding: 11px; border-radius: 12px; cursor: pointer; font-size: 12.5px; color: #bae6fd;
+    }
+    .thumb-preview { width: 100%; height: 130px; object-fit: cover; border-radius: 11px; border: 1px solid var(--silver-border); margin-top: 8px; display: none; }
+    .gallery-edit-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 8px; }
+    .g-item { position: relative; border-radius: 9px; overflow: hidden; border: 1px solid var(--silver-border); height: 76px; background: #0f172a; }
+    .g-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .g-del {
+      position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 999px;
+      border: none; background: rgba(239,68,68,0.92); color: #fff; font-size: 12px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+    }
+
+    .bottom-bar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+      padding: 10px 14px max(12px, env(safe-area-inset-bottom));
+      background: linear-gradient(180deg, rgba(15,23,42,0.88), rgba(9,12,18,0.98));
+      backdrop-filter: blur(12px); border-top: 1px solid var(--silver-border);
+    }
+    .bottom-inner { max-width: 560px; margin: 0 auto; }
+    .tg-bar-btn {
+      width: 100%; border: 1px solid rgba(255,255,255,0.28); border-radius: 13px; padding: 11px 14px;
+      background: linear-gradient(90deg, #0284c7, #229ed9, #0ea5e9);
+      color: #fff; font-size: 13.5px; font-weight: 900; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 9px;
+      box-shadow: 0 8px 24px rgba(34, 158, 217, 0.35);
+    }
+
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 900; display: none;
+      align-items: center; justify-content: center; padding: 16px;
+      background: rgba(2, 6, 23, 0.8); backdrop-filter: blur(6px);
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 450px; max-height: 88vh; overflow-y: auto;
+      background: linear-gradient(170deg, rgba(226,232,240,0.16), rgba(15,23,42,0.97));
+      border: 1px solid var(--silver-border); border-radius: 18px; padding: 16px;
+    }
+    .modal h3 { margin: 0 0 6px; font-size: 16px; font-weight: 900; }
+    .modal p.hint { margin: 0 0 12px; font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 11.5px; color: var(--silver-hi); margin-bottom: 4px; font-weight: 800; }
+    .modal-foot { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 12px; }
+    .gallery-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0; }
+    .gallery-grid img { width: 100%; height: 135px; object-fit: cover; border-radius: 10px; border: 1px solid var(--silver-border); }
+    .preview-box { width: 100%; height: 105px; border-radius: 12px; object-fit: cover; border: 1px solid var(--silver-border); background: #0f172a; margin-top: 6px; }
+
+    .lang-list { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; max-height: 300px; overflow-y: auto; margin-top: 8px; }
+    .lang-item {
+      border: 1px solid var(--silver-border); background: rgba(15,23,42,0.75);
+      border-radius: 10px; padding: 8px 10px; text-align: left; cursor: pointer;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .lang-item.active { border-color: #38bdf8; background: rgba(56,189,248,0.2); }
+    .lang-native { font-size: 12.5px; font-weight: 900; color: #fff; }
+    .lang-en { font-size: 10.5px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div id="bgLayer"></div>
+  <div id="bgVignette"></div>
+
+  <div id="splash">
+    <div class="splash-ring">
+      <img id="splashLogoImg" src="Picsart_26-12-25_09-55-51-436.png" alt="Logo" />
+    </div>
+    <div class="splash-title">Prince FF Store</div>
+    <div class="splash-bar"><div id="splashBar"></div></div>
+    <div class="splash-status" id="splashStatus">LOADING...</div>
+  </div>
+
+  <main class="app">
+    <section class="card">
+      <div class="header">
+        <div class="brand">
+          <img class="brand-logo" id="headerLogoImg" src="Picsart_26-12-25_09-55-51-436.png" alt="Logo" />
+          <div>
+            <h1 class="brand-title" id="brandTitleText">Prince FF Store</h1>
+            <p class="brand-sub" id="subText">Verified Free Fire IDs • Real Proofs</p>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn" id="openLangBtn" aria-label="Language">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
+            <span id="langBtnLabel">Lang</span>
+          </button>
+          <button class="btn" id="openAboutBtn" aria-label="About">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+            <span id="aboutBtnLabel">About</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div class="desc-popup" id="descPopup">
+      Trusted Free Fire ID Vault • Real Proofs • Screen-Share Verification • Direct Deals.
+    </div>
+
+    <section class="card">
+      <div class="hero-actions">
+        <button class="btn wa" id="sellIdBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 5v14M5 12h14"/></svg>
+          <span id="sellBtnLabel">Sell / List ID</span>
+        </button>
+        <button class="btn" id="supportOpenBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 14a8 8 0 0 1 16 0v5a2 2 0 0 1-2 2h-2"/><rect x="2" y="13" width="4" height="6" rx="2"/><rect x="18" y="13" width="4" height="6" rx="2"/></svg>
+          <span id="supportBtnLabel">Support</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="card" id="adminPanel" style="display:none; border-color: rgba(248,250,252,0.5);">
+      <div class="section-head">
+        <h3>Control Panel</h3>
+        <button class="btn danger" id="lockVaultBtn">Lock</button>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn primary" id="openAddIdBtn">+ Add ID</button>
+        <button class="btn" id="openStudioBtn">Studio &amp; Sync</button>
+        <button class="btn tg" id="pushGistBtn">Sync to All Users</button>
+        <button class="btn" id="exportBackupBtn">Export v1-v39</button>
+        <label class="btn" style="cursor:pointer;">
+          Import JSON <input type="file" id="importJsonInput" accept="application/json" style="display:none;" />
+        </label>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h3 id="listHeading">Available IDs</h3>
+        <span class="count" id="idCount">0 IDs</span>
+      </div>
+      <div class="tabs">
+        <button class="tab active" data-tab="available">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.4"><path d="M12 2l8 4v6c0 5-3.4 9.5-8 11-4.6-1.5-8-6-8-11V6l8-4z"/><path d="M9 12l2 2 4-4"/></svg>
+          <span id="tabAvail">Available</span>
+        </button>
+        <button class="tab" data-tab="sold">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg>
+          <span id="tabSold">Sold Out</span>
+        </button>
+        <button class="tab" data-tab="all">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.3"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span id="tabAll">View All</span>
+        </button>
+      </div>
+      <div class="sort-row">
+        <select class="select" id="sortSelect">
+          <option value="new" id="optNew">Newest</option>
+          <option value="low" id="optLow">Low Price</option>
+          <option value="high" id="optHigh">High Price</option>
+        </select>
+      </div>
+      <div class="id-list" id="idList"></div>
+    </section>
+  </main>
+
+  <div class="bottom-bar">
+    <div class="bottom-inner">
+      <button class="tg-bar-btn" id="telegramBtn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l16.01-6.16c.73-.3 1.4.18 1.15 1.28l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+        <span id="tgBarLabel">Telegram Channel • Proofs</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- World Language Selector Modal -->
+  <div class="modal-bg" id="langModal">
+    <div class="modal">
+      <h3 id="langModalTitle">Select Language</h3>
+      <p class="hint" id="langModalHint">Search and select your language to continue.</p>
+      <div class="field">
+        <input class="input" id="langSearchInput" type="search" placeholder="Search language..." />
+      </div>
+      <div class="lang-list" id="langList"></div>
+      <div class="modal-foot">
+        <button class="btn primary" id="continueLangBtn">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Passcode Modal -->
+  <div class="modal-bg" id="authModal">
+    <div class="modal">
+      <h3>Passcode</h3>
+      <div class="field"><input class="input" id="accessKeyInput" type="password" placeholder="Passcode" /></div>
+      <div class="modal-foot">
+        <button class="btn" data-close="authModal">Cancel</button>
+        <button class="btn primary" id="submitAuthBtn">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- About Modal -->
+  <div class="modal-bg" id="aboutModal">
+    <div class="modal">
+      <h3 id="aboutTitle">About Prince FF Store</h3>
+      <p class="hint" id="aboutBody">Created by Prince Sharma. Generating and polishing this app took a lot of time.</p>
+      <div class="modal-foot">
+        <button class="btn tg" id="aboutTgBtn">Telegram Proofs</button>
+        <button class="btn" data-close="aboutModal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ID Full Detail Modal -->
+  <div class="modal-bg" id="detailModal">
+    <div class="modal">
+      <h3 id="dTitle">ID Details</h3>
+      <p class="hint" id="dSpecs"></p>
+      <div id="dBadges" class="badge-row"></div>
+      <p class="hint" id="dDesc"></p>
+      <div id="dGallery" class="gallery-grid"></div>
+      <div class="modal-foot">
+        <button class="btn" data-close="detailModal">Close</button>
+        <button class="btn wa" id="dBuyBtn">Buy</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sell Modal -->
+  <div class="modal-bg" id="sellModal">
+    <div class="modal">
+      <h3 id="sellModalTitle">Sell / List Your ID</h3>
+      <p class="hint" id="sellModalHint">WhatsApp (9525617831) par message bhejein.</p>
+      <div class="field"><textarea class="textarea" id="sellMsgInput" rows="3" placeholder="Level, Evo guns, Prime, Price..."></textarea></div>
+      <div class="modal-foot">
+        <button class="btn" data-close="sellModal">Close</button>
+        <button class="btn wa" id="openSellWaBtn">WhatsApp (9525617831)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Support Modal -->
+  <div class="modal-bg" id="supportModal">
+    <div class="modal">
+      <h3 id="supportModalTitle">Support &amp; Bug Report</h3>
+      <p class="hint" id="supportModalHint">App mein koi gadbad ho to yahan likhein.</p>
+      <div class="field"><textarea class="textarea" id="supportMsgInput" rows="3" placeholder="Kya problem aa rahi hai..."></textarea></div>
+      <div class="modal-foot" style="justify-content:space-between;">
+        <button class="btn tg" id="supportTgBtn">Telegram</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" data-close="supportModal">Close</button>
+          <button class="btn wa" id="supportWaBtn">WhatsApp (9525617831)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit ID Modal -->
+  <div class="modal-bg" id="addIdModal">
+    <div class="modal">
+      <h3>Add / Edit ID</h3>
+
+      <div class="field">
+        <label>ID Number (Auto #)</label>
+        <div class="prefix-box">
+          <span class="prefix-tag">#</span>
+          <input id="fIdNum" type="text" placeholder="1" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Prime Level (1 - 8)</label>
+        <div class="picker-grid" id="primePicker"></div>
+      </div>
+
+      <div class="field"><label>ID Title</label><input class="input" id="fTitle" placeholder="Max Vault • Old Season" /></div>
+      <div class="field"><label>UID</label><input class="input" id="fUid" placeholder="e.g. 1074870235" /></div>
+      <div class="field"><label>Price (₹)</label><input class="input" id="fPrice" type="number" placeholder="4500" /></div>
+      <div class="field"><label>Evo Guns</label><input class="input" id="fEvo" placeholder="e.g. 6 Evo Max" /></div>
+
+      <div class="field">
+        <label>Login Type</label>
+        <div class="picker-grid cols-2" id="loginPicker"></div>
+      </div>
+
+      <div class="field">
+        <label>Server</label>
+        <div class="picker-grid cols-2" id="serverPicker"></div>
+      </div>
+
+      <div class="field">
+        <label>Thumbnail Screenshot (Gallery Only)</label>
+        <label class="upload-zone" for="fThumbFile">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          <span>Choose Thumbnail Screenshot</span>
+        </label>
+        <input id="fThumbFile" type="file" accept="image/*" style="display:none;" />
+        <img id="fThumbPreview" class="thumb-preview" alt="Thumbnail Preview" />
+      </div>
+
+      <div class="field">
+        <label>Collection Screenshots (Unlimited Gallery Upload)</label>
+        <label class="upload-zone" for="fGalleryFiles">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Add Screenshots from Gallery</span>
+        </label>
+        <input id="fGalleryFiles" type="file" accept="image/*" multiple style="display:none;" />
+        <div id="fGalleryPreview" class="gallery-edit-grid"></div>
+      </div>
+
+      <div class="field"><label>Details</label><textarea class="textarea" id="fDesc" rows="2"></textarea></div>
+      <div class="field">
+        <label>Status</label>
+        <select class="select" id="fStatus"><option value="available">Available</option><option value="sold">Sold Out</option></select>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" data-close="addIdModal">Cancel</button>
+        <button class="btn primary" id="saveIdBtn">Save ID</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Studio & Cloud Sync Modal -->
+  <div class="modal-bg" id="studioModal">
+    <div class="modal">
+      <h3>Studio &amp; Global Sync</h3>
+      <div class="field"><label>Brand Title</label><input class="input" id="cfgBrandTitle" /></div>
+      <div class="field"><label>Available Label</label><input class="input" id="cfgAvailLabel" /></div>
+      <div class="field"><label>Sold Out Label</label><input class="input" id="cfgSoldLabel" /></div>
+      <div class="field"><label>Telegram URL</label><input class="input" id="cfgTgUrl" placeholder="https://t.me/PRINCEFFSTOREIDSELLINGPROOFS" /></div>
+      <div class="field"><label>GitHub Raw Config JSON URL</label><input class="input" id="cfgUrlInput" placeholder="https://gist.githubusercontent.com/.../Config.json" /></div>
+      <div class="field"><label>GitHub Gist ID</label><input class="input" id="cfgGistId" placeholder="gist_id_here" /></div>
+      <div class="field"><label>GitHub Token (runtime only)</label><input class="input" id="cfgGhToken" type="password" placeholder="ghp_..." /></div>
+      <div class="field"><label>Logo URL</label><input class="input" id="logoUrlInput" placeholder="https://..." /></div>
+      <div class="field">
+        <label>Background Image</label>
+        <input class="input" id="bgFileInput" type="file" accept="image/*" />
+        <img id="bgPreview" class="preview-box" alt="BG" />
+      </div>
+      <div class="field"><label>Zoom</label><input type="range" id="bgZoomRange" min="1" max="2" step="0.05" value="1.15" style="width:100%;" /></div>
+      <div class="field"><label>Blur (px)</label><input type="range" id="bgBlurRange" min="0" max="24" step="1" value="6" style="width:100%;" /></div>
+      <div class="modal-foot">
+        <button class="btn danger" id="resetStudioBtn">Reset</button>
+        <button class="btn" data-close="studioModal">Cancel</button>
+        <button class="btn primary" id="saveStudioBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const WA_NUMBER = '919525617831';
+    const DEFAULT_TG_URL = 'https://t.me/PRINCEFFSTOREIDSELLINGPROOFS';
+    const OFFLINE_LOGO = 'Picsart_26-12-25_09-55-51-436.png';
+    const DEFAULT_LOGO = 'https://ibb.co/jBFYcGW';
+    const ACCESS_CODE = 'pr1n09sh4rm4';
+
+    const PRIME_TIERS = {
+      1: { c1: '#cd7f32', c2: '#78350f', stroke: '#fde68a', text: '#fff7ed' },
+      2: { c1: '#e2e8f0', c2: '#64748b', stroke: '#f8fafc', text: '#0f172a' },
+      3: { c1: '#facc15', c2: '#b45309', stroke: '#fef9c3', text: '#0f172a' },
+      4: { c1: '#34d399', c2: '#047857', stroke: '#d1fae5', text: '#022c22' },
+      5: { c1: '#38bdf8', c2: '#1d4ed8', stroke: '#e0f2fe', text: '#082f49' },
+      6: { c1: '#c084fc', c2: '#6d28d9', stroke: '#f3e8ff', text: '#2e1065' },
+      7: { c1: '#fb7185', c2: '#be123c', stroke: '#ffe4e6', text: '#4c0519' },
+      8: { c1: '#fde047', c2: '#dc2626', stroke: '#ffffff', text: '#090d16' }
+    };
+
+    const LOGIN_OPTIONS = [
+      { id: 'Facebook', svg: '<circle cx="12" cy="12" r="10" fill="#1877f2"/><path d="M13.5 19v-6.2h2.1l.3-2.4h-2.4V8.9c0-.7.2-1.2 1.2-1.2h1.3V5.6c-.2 0-1-.1-1.9-.1-1.9 0-3.2 1.1-3.2 3.2v1.7H9.5v2.4h2.2V19h1.8z" fill="#fff"/>' },
+      { id: 'Google', svg: '<circle cx="12" cy="12" r="10" fill="#fff"/><path d="M17.2 12.2c0-.4 0-.7-.1-1.1H12v2.1h2.9c-.1.7-.5 1.3-1.2 1.7v1.4h1.9c1.1-1 1.6-2.5 1.6-4.1z" fill="#4285f4"/><path d="M12 17.5c1.6 0 2.9-.5 3.9-1.4l-1.9-1.4c-.5.4-1.2.6-2 .6-1.5 0-2.8-1-3.3-2.4H6.7v1.5c1 2 3 3.1 5.3 3.1z" fill="#34a853"/><path d="M8.7 12.9c-.2-.4-.2-.9 0-1.3V10.1H6.7c-.6 1.2-.6 2.6 0 3.8l2-1z" fill="#fbbc05"/><path d="M12 8.7c.9 0 1.6.3 2.2.9l1.7-1.7C14.9 6.9 13.6 6.5 12 6.5c-2.3 0-4.3 1.1-5.3 2.6l2 1.5c.5-1.4 1.8-2.4 3.3-2.4z" fill="#ea4335"/>' },
+      { id: 'VK', svg: '<rect x="2" y="2" width="20" height="20" rx="6" fill="#0077ff"/><text x="12" y="15.5" text-anchor="middle" fill="#fff" font-size="10" font-weight="900">VK</text>' },
+      { id: 'Apple', svg: '<circle cx="12" cy="12" r="10" fill="#111827" stroke="#e2e8f0" stroke-width="1.5"/><path d="M15.3 12.8c0-1.4 1.1-2.1 1.2-2.1-.6-.9-1.6-1.1-2-1.1-.8-.1-1.6.5-2 .5-.4 0-1.1-.5-1.8-.5-.9 0-1.8.5-2.2 1.3-.9 1.6-.2 4 .6 5.3.4.6.9 1.3 1.6 1.3.6 0 .9-.4 1.6-.4.7 0 1 .4 1.6.4.7 0 1.1-.6 1.5-1.2.5-.7.7-1.4.7-1.4-.1-.1-1.3-.5-1.3-2.1z" fill="#fff"/>' },
+      { id: 'X / Twitter', svg: '<rect x="2" y="2" width="20" height="20" rx="6" fill="#090d16" stroke="#94a3b8"/><path d="M7.2 7l4.2 5.6L7 17h1.4l3.6-3.7 2.9 3.7H19l-4.5-6L18.6 7h-1.4l-3.3 3.4L11.2 7H7.2z" fill="#fff"/>' },
+      { id: 'Guest / Other', svg: '<circle cx="12" cy="12" r="10" fill="#475569"/><circle cx="12" cy="9.5" r="3" fill="#fff"/><path d="M6.5 18.2c1.2-2.2 3.2-3.2 5.5-3.2s4.3 1 5.5 3.2" fill="none" stroke="#fff" stroke-width="2"/>' }
+    ];
+
+    const SERVER_OPTIONS = [
+      { id: 'India', flag: '🇮🇳' }, { id: 'Singapore', flag: '🇸🇬' }, { id: 'Indonesia', flag: '🇮🇩' },
+      { id: 'Brazil', flag: '🇧🇷' }, { id: 'MENA', flag: '🇸🇦' }, { id: 'Europe', flag: '🇪🇺' },
+      { id: 'North America', flag: '🇺🇸' }, { id: 'Vietnam', flag: '🇻🇳' }, { id: 'Thailand', flag: '🇹🇭' },
+      { id: 'Taiwan', flag: '🇹🇼' }, { id: 'Russia', flag: '🇷🇺' }, { id: 'LATAM', flag: '🌎' }
+    ];
+
+    const WORLD_LANGS = [
+      { code: 'en', native: 'English', en: 'English', dir: 'ltr' },
+      { code: 'hi', native: 'हिन्दी', en: 'Hindi', dir: 'ltr' },
+      { code: 'zh', native: '中文 (简体)', en: 'Chinese Simplified', dir: 'ltr' },
+      { code: 'zh-TW', native: '中文 (繁體)', en: 'Chinese Traditional', dir: 'ltr' },
+      { code: 'fr', native: 'Français', en: 'French', dir: 'ltr' },
+      { code: 'es', native: 'Español', en: 'Spanish', dir: 'ltr' },
+      { code: 'ar', native: 'العربية', en: 'Arabic', dir: 'rtl' },
+      { code: 'ja', native: '日本語', en: 'Japanese', dir: 'ltr' },
+      { code: 'ko', native: '한국어', en: 'Korean', dir: 'ltr' },
+      { code: 'ru', native: 'Русский', en: 'Russian', dir: 'ltr' },
+      { code: 'pt', native: 'Português', en: 'Portuguese', dir: 'ltr' },
+      { code: 'de', native: 'Deutsch', en: 'German', dir: 'ltr' },
+      { code: 'it', native: 'Italiano', en: 'Italian', dir: 'ltr' },
+      { code: 'tr', native: 'Türkçe', en: 'Turkish', dir: 'ltr' },
+      { code: 'vi', native: 'Tiếng Việt', en: 'Vietnamese', dir: 'ltr' },
+      { code: 'th', native: 'ไทย', en: 'Thai', dir: 'ltr' },
+      { code: 'bn', native: 'বাংলা', en: 'Bengali', dir: 'ltr' },
+      { code: 'mr', native: 'मराठी', en: 'Marathi', dir: 'ltr' },
+      { code: 'ta', native: 'தமிழ்', en: 'Tamil', dir: 'ltr' },
+      { code: 'te', native: 'తెలుగు', en: 'Telugu', dir: 'ltr' },
+      { code: 'gu', native: 'ગુજરાતી', en: 'Gujarati', dir: 'ltr' },
+      { code: 'kn', native: 'ಕನ್ನಡ', en: 'Kannada', dir: 'ltr' },
+      { code: 'ml', native: 'മലയാളം', en: 'Malayalam', dir: 'ltr' },
+      { code: 'pa', native: 'ਪੰਜਾਬੀ', en: 'Punjabi', dir: 'ltr' },
+      { code: 'ur', native: 'اردو', en: 'Urdu', dir: 'rtl' },
+      { code: 'fa', native: 'فارسی', en: 'Persian', dir: 'rtl' },
+      { code: 'ne', native: 'नेपाली', en: 'Nepali', dir: 'ltr' },
+      { code: 'id', native: 'Bahasa Indonesia', en: 'Indonesian', dir: 'ltr' },
+      { code: 'ms', native: 'Bahasa Melayu', en: 'Malay', dir: 'ltr' },
+      { code: 'uk', native: 'Українська', en: 'Ukrainian', dir: 'ltr' },
+      { code: 'pl', native: 'Polski', en: 'Polish', dir: 'ltr' },
+      { code: 'nl', native: 'Nederlands', en: 'Dutch', dir: 'ltr' },
+      { code: 'sv', native: 'Svenska', en: 'Swedish', dir: 'ltr' }
+    ];
+
+    const BASE_STRINGS = {
+      en: {
+        sub: 'Verified Free Fire IDs • Real Proofs', desc: 'Trusted Free Fire ID Vault • Real Proofs • Screen-Share Verification • Direct Deals.',
+        lang: 'Lang', about: 'About', sell: 'Sell / List ID', support: 'Support', list: 'Available IDs',
+        avail: 'Available', sold: 'Sold Out', all: 'View All', newest: 'Newest', low: 'Low Price', high: 'High Price',
+        tg: 'Telegram Channel • Proofs', empty: 'No IDs in this section.', buy: 'Buy', view: 'View Details',
+        selectLang: 'Select Language', selectLangHint: 'Search and select your language to continue.', continueBtn: 'Continue',
+        aboutBody: 'Created by Prince Sharma. Generating and polishing this app took a lot of time.'
+      },
+      hi: {
+        sub: 'वेरिफ़ाइड Free Fire IDs • असली प्रूफ़', desc: 'भरोसेमंद Free Fire ID Vault • असली प्रूफ़ • स्क्रीन-शेयर वेरिफ़िकेशन • सीधे डील्स।',
+        lang: 'भाषा', about: 'अबाउट', sell: 'ID बेचें / लिस्ट करें', support: 'सपोर्ट', list: 'उपलब्ध IDs',
+        avail: 'उपलब्ध', sold: 'बिक चुका', all: 'सभी देखें', newest: 'नया', low: 'कम कीमत', high: 'ज़्यादा कीमत',
+        tg: 'Telegram चैनल • प्रूफ़', empty: 'इस सेक्शन में कोई ID नहीं है।', buy: 'खरीदें', view: 'विवरण देखें',
+        selectLang: 'भाषा चुनें', selectLangHint: 'आगे बढ़ने के लिए अपनी भाषा खोजें और चुनें।', continueBtn: 'जारी रखें',
+        aboutBody: 'Created by Prince Sharma. इस ऐप को बनाने और सेट करने में काफ़ी समय लगा है।'
+      },
+      zh: { sub: '已验证 Free Fire 账号 • 真实凭证', desc: '可信 Free Fire 账号库 • 真实凭证 • 投屏验证 • 直接交易。', lang: '语言', about: '关于', sell: '出售 / 发布', support: '客服', list: '可用账号', avail: '有货', sold: '已售罄', all: '全部', newest: '最新', low: '价格从低到高', high: '价格从高到低', tg: 'Telegram 频道 • 凭证', empty: '此分类暂无账号。', buy: '购买', view: '查看详情', selectLang: '选择语言', selectLangHint: '搜索并选择语言以继续。', continueBtn: '继续', aboutBody: '由 Prince Sharma 创建。打磨此应用花费了大量时间。' },
+      'zh-TW': { sub: '已驗證 Free Fire 帳號 • 真實憑證', desc: '可信 Free Fire 帳號庫 • 真實憑證 • 畫面驗證 • 直接交易。', lang: '語言', about: '關於', sell: '出售 / 上架', support: '客服', list: '可用帳號', avail: '現貨', sold: '已售出', all: '全部', newest: '最新', low: '價格由低到高', high: '價格由高到低', tg: 'Telegram 頻道 • 憑證', empty: '此分類尚無帳號。', buy: '購買', view: '查看詳情', selectLang: '選擇語言', selectLangHint: '搜尋並選擇語言以繼續。', continueBtn: '繼續', aboutBody: '由 Prince Sharma 製作。' },
+      fr: { sub: 'Comptes Free Fire vérifiés • Preuves réelles', desc: 'Coffre Free Fire fiable • Preuves réelles • Vérification écran • Deals directs.', lang: 'Langue', about: 'À propos', sell: 'Vendre ID', support: 'Support', list: 'IDs disponibles', avail: 'Disponible', sold: 'Vendu', all: 'Tout voir', newest: 'Plus récent', low: 'Prix croissant', high: 'Prix décroissant', tg: 'Chaîne Telegram • Preuves', empty: 'Aucun ID dans cette section.', buy: 'Acheter', view: 'Détails', selectLang: 'Choisir la langue', selectLangHint: 'Recherchez et sélectionnez votre langue.', continueBtn: 'Continuer', aboutBody: 'Créé par Prince Sharma.' },
+      es: { sub: 'IDs de Free Fire verificados • Pruebas reales', desc: 'Bóveda Free Fire confiable • Pruebas reales • Verificación en vivo • Tratos directos.', lang: 'Idioma', about: 'Acerca de', sell: 'Vender ID', support: 'Soporte', list: 'IDs disponibles', avail: 'Disponible', sold: 'Agotado', all: 'Ver todo', newest: 'Más reciente', low: 'Menor precio', high: 'Mayor precio', tg: 'Canal Telegram • Pruebas', empty: 'No hay IDs en esta sección.', buy: 'Comprar', view: 'Ver detalles', selectLang: 'Seleccionar idioma', selectLangHint: 'Busca y selecciona tu idioma.', continueBtn: 'Continuar', aboutBody: 'Creado por Prince Sharma.' },
+      ar: { sub: 'حسابات Free Fire موثقة • إثباتات حقيقية', desc: 'خزنة Free Fire موثوقة • إثباتات حقيقية • تحقق مباشر.', lang: 'اللغة', about: 'حول', sell: 'بيع حساب', support: 'الدعم', list: 'الحسابات المتاحة', avail: 'متاح', sold: 'مباع', all: 'عرض الكل', newest: 'الأحدث', low: 'الأقل سعراً', high: 'الأعلى سعراً', tg: 'قناة Telegram • الإثباتات', empty: 'لا توجد حسابات هنا.', buy: 'شراء', view: 'التفاصيل', selectLang: 'اختر اللغة', selectLangHint: 'ابحث واختر لغتك للمتابعة.', continueBtn: 'متابعة', aboutBody: 'تم الإنشاء بواسطة Prince Sharma.' },
+      ja: { sub: '認証済み Free Fire ID • 実証済み', desc: '信頼の Free Fire ID ストア • 画面共有確認 • 直接取引。', lang: '言語', about: '概要', sell: 'IDを出品', support: 'サポート', list: '出品中のID', avail: '在庫あり', sold: '売り切れ', all: 'すべて表示', newest: '新着順', low: '価格が安い順', high: '価格が高い順', tg: 'Telegram チャンネル • 実績', empty: 'このセクションにIDはありません。', buy: '購入する', view: '詳細を見る', selectLang: '言語を選択', selectLangHint: '言語を検索して選択してください。', continueBtn: '次へ', aboutBody: 'Prince Sharma によって作成されました。' },
+      ko: { sub: '인증된 Free Fire ID • 실제 인증', desc: '신뢰할 수 있는 Free Fire ID 스토어 • 화면 공유 확인 • 직거래.', lang: '언어', about: '정보', sell: 'ID 판매', support: '지원', list: '판매 중인 ID', avail: '구매 가능', sold: '품절', all: '전체 보기', newest: '최신순', low: '낮은 가격순', high: '높은 가격순', tg: 'Telegram 채널 • 인증', empty: '이 섹션에 ID가 없습니다.', buy: '구매', view: '상세 보기', selectLang: '언어 선택', selectLangHint: '계속하려면 언어를 검색해 선택하세요.', continueBtn: '계속', aboutBody: 'Prince Sharma 제작.' },
+      ru: { sub: 'Проверенные ID Free Fire • Пруфы', desc: 'Надёжный склад ID Free Fire • Реальные пруфы • Прямые сделки.', lang: 'Язык', about: 'О нас', sell: 'Продать ID', support: 'Поддержка', list: 'Доступные ID', avail: 'В наличии', sold: 'Продано', all: 'Все', newest: 'Новые', low: 'Дешевле', high: 'Дороже', tg: 'Telegram канал • Пруфы', empty: 'В этом разделе нет ID.', buy: 'Купить', view: 'Подробнее', selectLang: 'Выберите язык', selectLangHint: 'Найдите и выберите язык.', continueBtn: 'Продолжить', aboutBody: 'Создано Prince Sharma.' },
+      pt: { sub: 'IDs Free Fire verificados • Provas reais', desc: 'Cofre Free Fire confiável • Provas reais • Negociação direta.', lang: 'Idioma', about: 'Sobre', sell: 'Vender ID', support: 'Suporte', list: 'IDs disponíveis', avail: 'Disponível', sold: 'Esgotado', all: 'Ver tudo', newest: 'Mais recentes', low: 'Menor preço', high: 'Maior preço', tg: 'Canal Telegram • Provas', empty: 'Nenhum ID nesta seção.', buy: 'Comprar', view: 'Ver detalhes', selectLang: 'Selecionar idioma', selectLangHint: 'Busque e selecione seu idioma.', continueBtn: 'Continuar', aboutBody: 'Criado por Prince Sharma.' },
+      de: { sub: 'Verifizierte Free Fire IDs • Echte Proofs', desc: 'Vertrauenswürdiger Free Fire ID Tresor • Echte Proofs.', lang: 'Sprache', about: 'Über', sell: 'ID verkaufen', support: 'Support', list: 'Verfügbare IDs', avail: 'Verfügbar', sold: 'Ausverkauft', all: 'Alle anzeigen', newest: 'Neueste', low: 'Preis aufsteigend', high: 'Preis absteigend', tg: 'Telegram Kanal • Proofs', empty: 'Keine IDs in diesem Bereich.', buy: 'Kaufen', view: 'Details', selectLang: 'Sprache wählen', selectLangHint: 'Sprache suchen und auswählen.', continueBtn: 'Weiter', aboutBody: 'Erstellt von Prince Sharma.' },
+      it: { sub: 'ID Free Fire verificati • Prove reali', desc: 'Vault Free Fire affidabile • Prove reali • Trattative dirette.', lang: 'Lingua', about: 'Info', sell: 'Vendi ID', support: 'Supporto', list: 'ID disponibili', avail: 'Disponibile', sold: 'Esaurito', all: 'Vedi tutto', newest: 'Più recenti', low: 'Prezzo basso', high: 'Prezzo alto', tg: 'Canale Telegram • Prove', empty: 'Nessun ID in questa sezione.', buy: 'Compra', view: 'Dettagli', selectLang: 'Seleziona lingua', selectLangHint: 'Cerca e seleziona la tua lingua.', continueBtn: 'Continua', aboutBody: 'Creato da Prince Sharma.' },
+      tr: { sub: 'Doğrulanmış Free Fire ID • Gerçek Kanıtlar', desc: 'Güvenilir Free Fire ID kasası • Gerçek kanıtlar.', lang: 'Dil', about: 'Hakkında', sell: 'ID Sat', support: 'Destek', list: 'Mevcut ID’ler', avail: 'Mevcut', sold: 'Tükendi', all: 'Tümünü Gör', newest: 'En Yeni', low: 'Düşük Fiyat', high: 'Yüksek Fiyat', tg: 'Telegram Kanalı • Kanıtlar', empty: 'Bu bölümde ID yok.', buy: 'Satın Al', view: 'Detaylar', selectLang: 'Dil Seçin', selectLangHint: 'Devam etmek için dil arayın ve seçin.', continueBtn: 'Devam', aboutBody: 'Prince Sharma tarafından oluşturuldu.' },
+      vi: { sub: 'ID Free Fire đã xác minh • Bằng chứng thật', desc: 'Kho ID Free Fire uy tín • Xác minh trực tiếp.', lang: 'Ngôn ngữ', about: 'Giới thiệu', sell: 'Bán ID', support: 'Hỗ trợ', list: 'ID khả dụng', avail: 'Còn hàng', sold: 'Đã bán', all: 'Xem tất cả', newest: 'Mới nhất', low: 'Giá thấp', high: 'Giá cao', tg: 'Kênh Telegram • Bằng chứng', empty: 'Không có ID nào.', buy: 'Mua', view: 'Chi tiết', selectLang: 'Chọn ngôn ngữ', selectLangHint: 'Tìm và chọn ngôn ngữ.', continueBtn: 'Tiếp tục', aboutBody: 'Tạo bởi Prince Sharma.' },
+      th: { sub: 'ไอดี Free Fire ยืนยันแล้ว • หลักฐานจริง', desc: 'คลังไอดี Free Fire เชื่อถือได้ • หลักฐานจริง', lang: 'ภาษา', about: 'เกี่ยวกับ', sell: 'ขายไอดี', support: 'ซัพพอร์ต', list: 'ไอดีที่พร้อมขาย', avail: 'พร้อมขาย', sold: 'ขายแล้ว', all: 'ดูทั้งหมด', newest: 'ใหม่ล่าสุด', low: 'ราคาต่ำ', high: 'ราคาสูง', tg: 'ช่อง Telegram • หลักฐาน', empty: 'ไม่มีไอดีในหมวดนี้', buy: 'ซื้อ', view: 'ดูรายละเอียด', selectLang: 'เลือกภาษา', selectLangHint: 'ค้นหาและเลือกภาษา', continueBtn: 'ดำเนินการต่อ', aboutBody: 'สร้างโดย Prince Sharma' },
+      bn: { sub: 'যাচাইকৃত Free Fire ID • আসল প্রমাণ', desc: 'বিশ্বস্ত Free Fire ID ভল্ট • আসল প্রমাণ • সরাসরি ডিল।', lang: 'ভাষা', about: 'সম্পর্কে', sell: 'ID বিক্রি করুন', support: 'সাপোর্ট', list: 'উপলব্ধ ID', avail: 'উপলব্ধ', sold: 'বিক্রিত', all: 'সব দেখুন', newest: 'নতুন', low: 'কম দাম', high: 'বেশি দাম', tg: 'Telegram চ্যানেল • প্রমাণ', empty: 'কোনো ID নেই।', buy: 'কিনুন', view: 'বিস্তারিত', selectLang: 'ভাষা নির্বাচন করুন', selectLangHint: 'ভাষা খুঁজে নির্বাচন করুন।', continueBtn: 'চালিয়ে যান', aboutBody: 'Prince Sharma তৈরি করেছেন।' },
+      mr: { sub: 'पडताळलेले Free Fire ID • खरे पुरावे', desc: 'विश्वासार्ह Free Fire ID व्हॉल्ट • थेट व्यवहार.', lang: 'भाषा', about: 'माहिती', sell: 'ID विका', support: 'सपोर्ट', list: 'उपलब्ध ID', avail: 'उपलब्ध', sold: 'विकले', all: 'सर्व पहा', newest: 'नवीन', low: 'कमी किंमत', high: 'जास्त किंमत', tg: 'Telegram चॅनेल • पुरावे', empty: 'कोणताही ID नाही.', buy: 'खरेदी करा', view: 'तपशील', selectLang: 'भाषा निवडा', selectLangHint: 'भाषा शोधा आणि निवडा.', continueBtn: 'पुढे जा', aboutBody: 'Prince Sharma यांनी बनवले.' },
+      ta: { sub: 'சரிபார்க்கப்பட்ட Free Fire ID • உண்மை ஆதாரம்', desc: 'நம்பகமான Free Fire ID வால்ட் • நேரடி ஒப்பந்தம்.', lang: 'மொழி', about: 'பற்றி', sell: 'ID விற்க', support: 'ஆதரவு', list: 'கிடைக்கும் ID', avail: 'கிடைக்கும்', sold: 'விற்கப்பட்டது', all: 'அனைத்தும்', newest: 'புதியது', low: 'குறைந்த விலை', high: 'அதிக விலை', tg: 'Telegram சேனல் • ஆதாரம்', empty: 'ID எதுவும் இல்லை.', buy: 'வாங்கு', view: 'விவரங்கள்', selectLang: 'மொழியைத் தேர்ந்தெடுக்கவும்', selectLangHint: 'மொழியைத் தேடித் தேர்ந்தெடுக்கவும்.', continueBtn: 'தொடரவும்', aboutBody: 'Prince Sharma உருவாக்கியது.' },
+      te: { sub: 'ధృవీకరించబడిన Free Fire IDs • నిజమైన ప్రూఫ్స్', desc: 'నమ్మకమైన Free Fire ID వాల్ట్ • ప్రత్యక్ష డీల్స్.', lang: 'భాష', about: 'గురించి', sell: 'ID అమ్మండి', support: 'సపోర్ట్', list: 'అందుబాటులో ఉన్న IDs', avail: 'అందుబాటులో', sold: 'అమ్మబడింది', all: 'అన్నీ చూడండి', newest: 'కొత్తవి', low: 'తక్కువ ధర', high: 'ఎక్కువ ధర', tg: 'Telegram ఛానల్ • ప్రూఫ్స్', empty: 'IDలు లేవు.', buy: 'కొనండి', view: 'వివరాలు', selectLang: 'భాష ఎంచుకోండి', selectLangHint: 'భాషను వెతికి ఎంచుకోండి.', continueBtn: 'కొనసాగండి', aboutBody: 'Prince Sharma రూపొందించారు.' },
+      gu: { sub: 'ચકાસેલ Free Fire IDs • સાચા પુરાવા', desc: 'વિશ્વસનીય Free Fire ID વૉલ્ટ • સીધા સોદા.', lang: 'ભાષા', about: 'વિશે', sell: 'ID વેચો', support: 'સપોર્ટ', list: 'ઉપલબ્ધ IDs', avail: 'ઉપલબ્ધ', sold: 'વેચાઈ ગયું', all: 'બધું જુઓ', newest: 'નવું', low: 'ઓછી કિંમત', high: 'વધુ કિંમત', tg: 'Telegram ચેનલ • પુરાવા', empty: 'કોઈ ID નથી.', buy: 'ખરીદો', view: 'વિગતો', selectLang: 'ભાષા પસંદ કરો', selectLangHint: 'ભાષા શોધો અને પસંદ કરો.', continueBtn: 'ચાલુ રાખો', aboutBody: 'Prince Sharma દ્વારા બનાવેલ.' },
+      kn: { sub: 'ಪರಿಶೀಲಿಸಿದ Free Fire IDs • ನಿಜವಾದ ಪುರಾವೆ', desc: 'ವಿಶ್ವಾಸಾರ್ಹ Free Fire ID ವಾಲ್ಟ್ • ನೇರ ಡೀಲ್.', lang: 'ಭಾಷೆ', about: 'ಕುರಿತು', sell: 'ID ಮಾರಿ', support: 'ಬೆಂಬಲ', list: 'ಲಭ್ಯ IDs', avail: 'ಲಭ್ಯವಿದೆ', sold: 'ಮಾರಾಟವಾಗಿದೆ', all: 'ಎಲ್ಲಾ ನೋಡಿ', newest: 'ಹೊಸದು', low: 'ಕಡಿಮೆ ಬೆಲೆ', high: 'ಹೆಚ್ಚಿನ ಬೆಲೆ', tg: 'Telegram ಚಾನೆಲ್ • ಪುರಾವೆ', empty: 'ಯಾವುದೇ ID ಇಲ್ಲ.', buy: 'ಖರೀದಿಸಿ', view: 'ವಿವರಗಳು', selectLang: 'ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ', selectLangHint: 'ಭಾಷೆ ಹುಡುಕಿ ಆಯ್ಕೆಮಾಡಿ.', continueBtn: 'ಮುಂದುವರಿಸಿ', aboutBody: 'Prince Sharma ರಚಿಸಿದ್ದಾರೆ.' },
+      ml: { sub: 'പരിശോധിച്ച Free Fire IDs • യഥാർത്ഥ തെളിവ്', desc: 'വിശ്വസനീയ Free Fire ID വാൾട്ട് • നേരിട്ടുള്ള ഡീൽ.', lang: 'ഭാഷ', about: 'കുറിച്ച്', sell: 'ID വിൽക്കുക', support: 'സപ്പോർട്ട്', list: 'ലഭ്യമായ IDs', avail: 'ലഭ്യം', sold: 'വിൽപ്പന കഴിഞ്ഞു', all: 'എല്ലാം കാണുക', newest: 'പുതിയത്', low: 'കുറഞ്ഞ വില', high: 'കൂടിയ വില', tg: 'Telegram ചാനൽ • തെളിവ്', empty: 'ID ഇല്ല.', buy: 'വാങ്ങുക', view: 'വിവരങ്ങൾ', selectLang: 'ഭാഷ തിരഞ്ഞെടുക്കുക', selectLangHint: 'ഭാഷ തിരഞ്ഞ് തിരഞ്ഞെടുക്കുക.', continueBtn: 'തുടരുക', aboutBody: 'Prince Sharma നിർമ്മിച്ചത്.' },
+      pa: { sub: 'ਤਸਦੀਕਸ਼ੁਦਾ Free Fire IDs • ਅਸਲ ਸਬੂਤ', desc: 'ਭਰੋਸੇਮੰਦ Free Fire ID ਵਾਲਟ • ਸਿੱਧੇ ਸੌਦੇ.', lang: 'ਭਾਸ਼ਾ', about: 'ਬਾਰੇ', sell: 'ID ਵੇਚੋ', support: 'ਸਪੋਰਟ', list: 'ਉਪਲਬਧ IDs', avail: 'ਉਪਲਬਧ', sold: 'ਵਿਕ ਗਿਆ', all: 'ਸਭ ਦੇਖੋ', newest: 'ਨਵਾਂ', low: 'ਘੱਟ ਕੀਮਤ', high: 'ਵੱਧ ਕੀਮਤ', tg: 'Telegram ਚੈਨਲ • ਸਬੂਤ', empty: 'ਕੋਈ ID ਨਹੀਂ ਹੈ।', buy: 'ਖਰੀਦੋ', view: 'ਵੇਰਵੇ', selectLang: 'ਭਾਸ਼ਾ ਚੁਣੋ', selectLangHint: 'ਭਾਸ਼ਾ ਖੋਜੋ ਅਤੇ ਚੁਣੋ।', continueBtn: 'ਜਾਰੀ ਰੱਖੋ', aboutBody: 'Prince Sharma ਦੁਆਰਾ ਬਣਾਇਆ ਗਿਆ।' },
+      ur: { sub: 'تصدیق شدہ Free Fire IDs • اصلی ثبوت', desc: 'قابل اعتماد Free Fire ID والٹ • براہ راست ڈیلز۔', lang: 'زبان', about: 'تعارف', sell: 'ID بیچیں', support: 'سپورٹ', list: 'دستیاب IDs', avail: 'دستیاب', sold: 'فروخت شدہ', all: 'سب دیکھیں', newest: 'تازہ ترین', low: 'کم قیمت', high: 'زیادہ قیمت', tg: 'Telegram چینل • ثبوت', empty: 'کوئی ID موجود نہیں۔', buy: 'خریدیں', view: 'تفصیلات', selectLang: 'زبان منتخب کریں', selectLangHint: 'زبان تلاش کر کے منتخب کریں۔', continueBtn: 'جاری رکھیں', aboutBody: 'Prince Sharma نے تیار کیا۔' },
+      fa: { sub: 'اکانت‌های تاییدشده Free Fire • مدارک واقعی', desc: 'مرجع مطمئن Free Fire ID • معامله مستقیم.', lang: 'زبان', about: 'درباره', sell: 'فروش ID', support: 'پشتیبانی', list: 'IDهای موجود', avail: 'موجود', sold: 'فروخته شد', all: 'همه', newest: 'جدیدترین', low: 'ارزان‌ترین', high: 'گران‌ترین', tg: 'کانال Telegram • مدارک', empty: 'هیچ ID وجود ندارد.', buy: 'خرید', view: 'جزئیات', selectLang: 'انتخاب زبان', selectLangHint: 'زبان را جستجو و انتخاب کنید.', continueBtn: 'ادامه', aboutBody: 'ساخته شده توسط Prince Sharma.' },
+      ne: { sub: 'प्रमाणित Free Fire IDs • वास्तविक प्रमाण', desc: 'भरपर्दो Free Fire ID भल्ट • प्रत्यक्ष डिल।', lang: 'भाषा', about: 'बारेमा', sell: 'ID बेच्नुहोस्', support: 'सपोर्ट', list: 'उपलब्ध IDs', avail: 'उपलब्ध', sold: 'बिक्री भयो', all: 'सबै हेर्नुहोस्', newest: 'नयाँ', low: 'कम मूल्य', high: 'उच्च मूल्य', tg: 'Telegram च्यानल • प्रमाण', empty: 'कुनै ID छैन।', buy: 'किन्नुहोस्', view: 'विवरण', selectLang: 'भाषा छान्नुहोस्', selectLangHint: 'भाषा खोजेर छान्नुहोस्।', continueBtn: 'जारी राख्नुहोस्', aboutBody: 'Prince Sharma ले बनाउनुभएको।' },
+      id: { sub: 'ID Free Fire terverifikasi • Bukti asli', desc: 'Vault Free Fire terpercaya • Transaksi langsung.', lang: 'Bahasa', about: 'Tentang', sell: 'Jual ID', support: 'Dukungan', list: 'ID tersedia', avail: 'Tersedia', sold: 'Terjual', all: 'Lihat semua', newest: 'Terbaru', low: 'Harga terendah', high: 'Harga tertinggi', tg: 'Channel Telegram • Bukti', empty: 'Tidak ada ID.', buy: 'Beli', view: 'Detail', selectLang: 'Pilih Bahasa', selectLangHint: 'Cari dan pilih bahasa Anda.', continueBtn: 'Lanjutkan', aboutBody: 'Dibuat oleh Prince Sharma.' },
+      ms: { sub: 'ID Free Fire disahkan • Bukti sebenar', desc: 'Vault Free Fire dipercayai • Urusan terus.', lang: 'Bahasa', about: 'Tentang', sell: 'Jual ID', support: 'Sokongan', list: 'ID tersedia', avail: 'Tersedia', sold: 'Terjual', all: 'Lihat semua', newest: 'Terbaru', low: 'Harga rendah', high: 'Harga tinggi', tg: 'Saluran Telegram • Bukti', empty: 'Tiada ID.', buy: 'Beli', view: 'Butiran', selectLang: 'Pilih Bahasa', selectLangHint: 'Cari dan pilih bahasa.', continueBtn: 'Teruskan', aboutBody: 'Dicipta oleh Prince Sharma.' },
+      uk: { sub: 'Перевірені ID Free Fire • Пруфи', desc: 'Надійне сховище ID Free Fire • Прямі угоди.', lang: 'Мова', about: 'Про нас', sell: 'Продати ID', support: 'Підтримка', list: 'Доступні ID', avail: 'В наявності', sold: 'Продано', all: 'Усі', newest: 'Нові', low: 'Дешевші', high: 'Дорожчі', tg: 'Telegram канал • Пруфи', empty: 'Немає ID.', buy: 'Купити', view: 'Деталі', selectLang: 'Оберіть мову', selectLangHint: 'Знайдіть та оберіть мову.', continueBtn: 'Продовжити', aboutBody: 'Створено Prince Sharma.' },
+      pl: { sub: 'Zweryfikowane ID Free Fire • Dowody', desc: 'Zaufany skarbiec ID Free Fire • Bezpośrednio.', lang: 'Język', about: 'O nas', sell: 'Sprzedaj ID', support: 'Wsparcie', list: 'Dostępne ID', avail: 'Dostępne', sold: 'Wyprzedane', all: 'Wszystkie', newest: 'Najnowsze', low: 'Najtańsze', high: 'Najdroższe', tg: 'Kanał Telegram • Dowody', empty: 'Brak ID.', buy: 'Kup', view: 'Szczegóły', selectLang: 'Wybierz język', selectLangHint: 'Wyszukaj i wybierz język.', continueBtn: 'Dalej', aboutBody: 'Utworzone przez Prince Sharma.' },
+      nl: { sub: 'Geverifieerde Free Fire IDs • Bewijs', desc: 'Betrouwbare Free Fire ID kluis • Directe deals.', lang: 'Taal', about: 'Over', sell: 'ID verkopen', support: 'Support', list: 'Beschikbare IDs', avail: 'Beschikbaar', sold: 'Uitverkocht', all: 'Alles tonen', newest: 'Nieuwste', low: 'Laagste prijs', high: 'Hoogste prijs', tg: 'Telegram kanaal • Bewijs', empty: 'Geen IDs.', buy: 'Kopen', view: 'Details', selectLang: 'Kies taal', selectLangHint: 'Zoek en kies je taal.', continueBtn: 'Doorgaan', aboutBody: 'Gemaakt door Prince Sharma.' },
+      sv: { sub: 'Verifierade Free Fire ID • Bevis', desc: 'Pålitligt Free Fire ID-valv • Direkta affärer.', lang: 'Språk', about: 'Om', sell: 'Sälj ID', support: 'Support', list: 'Tillgängliga ID', avail: 'Tillgänglig', sold: 'Slutsåld', all: 'Visa alla', newest: 'Nyaste', low: 'Lägsta pris', high: 'Högsta pris', tg: 'Telegram-kanal • Bevis', empty: 'Inga ID.', buy: 'Köp', view: 'Detaljer', selectLang: 'Välj språk', selectLangHint: 'Sök och välj språk.', continueBtn: 'Fortsätt', aboutBody: 'Skapad av Prince Sharma.' }
+    };
+
+    const STRINGS = new Proxy(BASE_STRINGS, {
+      get(target, prop) { return target[prop] || target.en; }
+    });
+
+    const KEYS = {
+      items: 'prince_ff_store_ids_v1', logo: 'prince_ff_splash_logo_v1', cfgUrl: 'prince_ff_remote_cfg_url_v1',
+      gistId: 'prince_ff_gist_id_v1', tgUrl: 'prince_ff_tg_url_v1', brandTitle: 'prince_ff_brand_title_v1',
+      availLabel: 'prince_ff_avail_label_v1', soldLabel: 'prince_ff_sold_label_v1', bgImg: 'prince_ff_bg_img_v1',
+      bgZoom: 'prince_ff_bg_zoom_v1', bgBlur: 'prince_ff_bg_blur_v1', lang: 'prince_ff_lang',
+      langPicked: 'prince_ff_lang_picked', admin: 'prince_ff_admin'
+    };
+
+    const LEGACY_KEYS = [
+      'legacy_v1_ids', 'legacy_v7_ids', 'legacy_v11_ids', 'legacy_v17_ids',
+      'legacy_v27_ids', 'legacy_v39_ids', 'prince_ff_store_ids_v1'
+    ];
+
+    const state = {
+      tab: 'available',
+      lang: localStorage.getItem(KEYS.lang) || 'en',
+      pendingLang: localStorage.getItem(KEYS.lang) || 'en',
+      admin: localStorage.getItem(KEYS.admin) === '1',
+      items: JSON.parse(localStorage.getItem(KEYS.items) || '[]'),
+      editId: null,
+      prime: 1,
+      loginType: 'Facebook',
+      server: 'India',
+      uploadedThumbDataUrl: '',
+      galleryImages: [],
+      tapCount: 0,
+      tapTimer: null,
+      runtimeToken: ''
+    };
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+    function primeSvg(lvl) {
+      const t = PRIME_TIERS[lvl] || PRIME_TIERS[1];
+      const gid = 'pg' + lvl;
+      return `<svg width="24" height="24" viewBox="0 0 28 28"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${t.c1}"/><stop offset="100%" stop-color="${t.c2}"/></linearGradient></defs><polygon points="14,2 24,7 22,19 14,26 6,19 4,7" fill="url(#${gid})" stroke="${t.stroke}" stroke-width="1.6"/><polygon points="14,5 20,8.5 18.8,17.5 14,22 9.2,17.5 8,8.5" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="0.9"/><text x="14" y="17.5" text-anchor="middle" fill="${t.text}" font-size="9.5" font-weight="900">P${lvl}</text></svg>`;
+    }
+    function getLoginMeta(name) { return LOGIN_OPTIONS.find(x => x.id === name) || LOGIN_OPTIONS[0]; }
+    function getServerMeta(name) { return SERVER_OPTIONS.find(x => x.id === name) || SERVER_OPTIONS[0]; }
+    function getTgUrl() { return (localStorage.getItem(KEYS.tgUrl) || DEFAULT_TG_URL).trim() || DEFAULT_TG_URL; }
+    function getStrings() { return STRINGS[state.lang] || STRINGS.en; }
+    function getAvailLabel() { return localStorage.getItem(KEYS.availLabel) || getStrings().avail; }
+    function getSoldLabel() { return localStorage.getItem(KEYS.soldLabel) || getStrings().sold; }
+
+    function renderPickers() {
+      primePicker.innerHTML = [1,2,3,4,5,6,7,8].map(lvl => `
+        <button type="button" class="picker-btn ${state.prime === lvl ? 'active' : ''}" data-prime="${lvl}">
+          ${primeSvg(lvl)}<span>Prime ${lvl}</span>
+        </button>
+      `).join('');
+      primePicker.querySelectorAll('[data-prime]').forEach(b => b.onclick = () => { state.prime = Number(b.dataset.prime); renderPickers(); });
+
+      loginPicker.innerHTML = LOGIN_OPTIONS.map(opt => `
+        <button type="button" class="picker-btn ${state.loginType === opt.id ? 'active' : ''}" data-login="${opt.id}">
+          <svg width="22" height="22" viewBox="0 0 24 24">${opt.svg}</svg><span>${escapeHtml(opt.id)}</span>
+        </button>
+      `).join('');
+      loginPicker.querySelectorAll('[data-login]').forEach(b => b.onclick = () => { state.loginType = b.dataset.login; renderPickers(); });
+
+      serverPicker.innerHTML = SERVER_OPTIONS.map(srv => `
+        <button type="button" class="picker-btn ${state.server === srv.id ? 'active' : ''}" data-server="${srv.id}">
+          <span style="font-size:16px;line-height:1;">${srv.flag}</span><span>${escapeHtml(srv.id)}</span>
+        </button>
+      `).join('');
+      serverPicker.querySelectorAll('[data-server]').forEach(b => b.onclick = () => { state.server = b.dataset.server; renderPickers(); });
+    }
+
+    function renderGalleryEdit() {
+      fGalleryPreview.innerHTML = state.galleryImages.map((src, i) => `
+        <div class="g-item">
+          <img src="${escapeHtml(src)}" alt="Screenshot ${i+1}" />
+          <button type="button" class="g-del" data-del-img="${i}">×</button>
+        </div>
+      `).join('');
+      fGalleryPreview.querySelectorAll('[data-del-img]').forEach(b => {
+        b.onclick = () => { state.galleryImages.splice(Number(b.dataset.delImg), 1); renderGalleryEdit(); };
+      });
+    }
+
+    function applyLogo(src) {
+      const target = navigator.onLine ? ((src || '').trim() || OFFLINE_LOGO) : OFFLINE_LOGO;
+      ['splashLogoImg', 'headerLogoImg'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.onerror = () => { el.onerror = null; el.src = OFFLINE_LOGO; };
+        el.src = target;
+      });
+    }
+
+    function applyLanguageUI() {
+      const langObj = WORLD_LANGS.find(l => l.code === state.lang) || WORLD_LANGS[0];
+      const s = getStrings();
+      document.documentElement.lang = langObj.code;
+      document.documentElement.dir = langObj.dir || 'ltr';
+      subText.textContent = s.sub; descPopup.textContent = s.desc; langBtnLabel.textContent = s.lang;
+      aboutBtnLabel.textContent = s.about; sellBtnLabel.textContent = s.sell; supportBtnLabel.textContent = s.support;
+      listHeading.textContent = s.list; tabAvail.textContent = getAvailLabel(); tabSold.textContent = getSoldLabel();
+      tabAll.textContent = s.all; optNew.textContent = s.newest; optLow.textContent = s.low; optHigh.textContent = s.high;
+      tgBarLabel.textContent = s.tg; aboutBody.textContent = s.aboutBody; langModalTitle.textContent = s.selectLang;
+      langModalHint.textContent = s.selectLangHint; continueLangBtn.textContent = s.continueBtn;
+    }
+
+    function applyVisuals() {
+      const title = localStorage.getItem(KEYS.brandTitle) || 'Prince FF Store';
+      brandTitleText.textContent = title; document.title = title;
+      const bgImg = localStorage.getItem(KEYS.bgImg) || '';
+      const zoom = Number(localStorage.getItem(KEYS.bgZoom) || '1.15');
+      const blur = Number(localStorage.getItem(KEYS.bgBlur) || '6');
+      document.documentElement.style.setProperty('--bg-blur', blur + 'px');
+      bgLayer.style.backgroundImage = bgImg ? `url("${bgImg}")` : '';
+      bgLayer.style.transform = `scale(${bgImg ? zoom : Math.max(1.06, zoom)})`;
+      if (bgImg) bgPreview.src = bgImg;
+      applyLogo(localStorage.getItem(KEYS.logo) || OFFLINE_LOGO);
+      applyLanguageUI();
+    }
+
+    function applyCloudPayload(data) {
+      if (!data || typeof data !== 'object') return;
+      if (Array.isArray(data.items)) { state.items = data.items; saveItems(); }
+      if (data.splashLogo) localStorage.setItem(KEYS.logo, String(data.splashLogo));
+      if (data.telegramUrl) localStorage.setItem(KEYS.tgUrl, String(data.telegramUrl));
+      if (data.brandTitle) localStorage.setItem(KEYS.brandTitle, String(data.brandTitle));
+      if (data.availLabel) localStorage.setItem(KEYS.availLabel, String(data.availLabel));
+      if (data.soldLabel) localStorage.setItem(KEYS.soldLabel, String(data.soldLabel));
+      applyVisuals(); renderList();
+    }
+
+    async function syncRemoteConfig() {
+      const cfgUrl = (localStorage.getItem(KEYS.cfgUrl) || '').trim();
+      if (!cfgUrl || !navigator.onLine) return;
+      try {
+        const res = await fetch(cfgUrl + (cfgUrl.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) return;
+        applyCloudPayload(await res.json());
+      } catch (_) {}
+    }
+
+    function saveItems() { localStorage.setItem(KEYS.items, JSON.stringify(state.items)); }
+    function renderAdmin() { adminPanel.style.display = state.admin ? 'block' : 'none'; }
+
+    function renderList() {
+      const s = getStrings();
+      const sort = sortSelect.value;
+      let rows = state.items.filter(it => state.tab === 'all' ? true : it.status === state.tab);
+      if (sort === 'low') rows.sort((a,b) => Number(a.price) - Number(b.price));
+      if (sort === 'high') rows.sort((a,b) => Number(b.price) - Number(a.price));
+      if (sort === 'new') rows.sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      idCount.textContent = `${rows.length} IDs`;
+      if (!rows.length) { idList.innerHTML = `<div class="empty">${escapeHtml(s.empty)}</div>`; return; }
+
+      idList.innerHTML = rows.map(it => {
+        const thumb = it.thumb || (it.gallery && it.gallery[0]) || (localStorage.getItem(KEYS.logo) || OFFLINE_LOGO);
+        const login = getLoginMeta(it.loginType);
+        const srv = getServerMeta(it.server);
+        const pLvl = Number(it.prime || 1);
+        return `
+          <article class="id-card">
+            <img class="id-thumb" src="${escapeHtml(thumb)}" alt="${escapeHtml(it.title)}" onerror="this.style.display='none'" />
+            <div class="id-body">
+              <div class="id-top">
+                <h4 class="id-title">#${escapeHtml(it.idNum || '1')} • ${escapeHtml(it.title)}</h4>
+                <div class="id-price">₹${Number(it.price || 0).toLocaleString('en-IN')}</div>
+              </div>
+              <div class="id-meta">UID: ${escapeHtml(it.uid || '-')}${it.evo ? ' • Evo: ' + escapeHtml(it.evo) : ''}</div>
+              <div class="badge-row">
+                <span class="mini-badge">${primeSvg(pLvl)} Prime ${pLvl}</span>
+                <span class="mini-badge"><svg width="14" height="14" viewBox="0 0 24 24">${login.svg}</svg> ${escapeHtml(login.id)}</span>
+                <span class="mini-badge">${srv.flag} ${escapeHtml(srv.id)}</span>
+              </div>
+              <span class="chip ${it.status === 'sold' ? 'sold' : 'avail'}">${it.status === 'sold' ? escapeHtml(getSoldLabel()) : escapeHtml(getAvailLabel())}</span>
+              <div class="id-actions-2">
+                <button class="btn wa" onclick="buyOnWa('${it.id}')">${escapeHtml(s.buy)}</button>
+                <button class="btn primary" onclick="openDetail('${it.id}')">${escapeHtml(s.view)}</button>
+              </div>
+              ${state.admin ? `
+                <div class="admin-actions">
+                  <button class="btn" onclick="editId('${it.id}')">Edit</button>
+                  <button class="btn" onclick="toggleSold('${it.id}')">Toggle</button>
+                  <button class="btn danger" onclick="delId('${it.id}')">Delete</button>
+                </div>
+              ` : ''}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderLangList(filterText = '') {
+      const q = filterText.trim().toLowerCase();
+      const filtered = WORLD_LANGS.filter(l => !q || l.native.toLowerCase().includes(q) || l.en.toLowerCase().includes(q) || l.code.toLowerCase().includes(q));
+      langList.innerHTML = filtered.map(l => `
+        <button type="button" class="lang-item ${l.code === state.pendingLang ? 'active' : ''}" data-pick-lang="${l.code}">
+          <span class="lang-native">${escapeHtml(l.native)}</span>
+          <span class="lang-en">${escapeHtml(l.en)}</span>
+        </button>
+      `).join('');
+      langList.querySelectorAll('[data-pick-lang]').forEach(btn => btn.onclick = () => { state.pendingLang = btn.dataset.pickLang; renderLangList(langSearchInput.value); });
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function openWhatsApp(text) { window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`, '_blank', 'noopener'); }
+
+    window.buyOnWa = id => {
+      const it = state.items.find(x => x.id === id);
+      if (!it) return;
+      const msg = `ID #${it.idNum || '1'} | ${it.title} | UID: ${it.uid || '-'} | Price: ₹${Number(it.price || 0).toLocaleString('en-IN')} | Prime ${it.prime || 1} | ${it.loginType || 'Facebook'} | ${it.server || 'India'}`;
+      openWhatsApp(msg);
+    };
+
+    window.openDetail = id => {
+      const it = state.items.find(x => x.id === id);
+      if (!it) return;
+      const login = getLoginMeta(it.loginType);
+      const srv = getServerMeta(it.server);
+      dTitle.textContent = `#${it.idNum || '1'} ${it.title} • ₹${Number(it.price || 0).toLocaleString('en-IN')}`;
+      dSpecs.textContent = `UID: ${it.uid || '-'} • Evo: ${it.evo || '-'}`;
+      dBadges.innerHTML = `
+        <span class="mini-badge">${primeSvg(Number(it.prime || 1))} Prime ${Number(it.prime || 1)}</span>
+        <span class="mini-badge"><svg width="14" height="14" viewBox="0 0 24 24">${login.svg}</svg> ${escapeHtml(login.id)}</span>
+        <span class="mini-badge">${srv.flag} ${escapeHtml(srv.id)}</span>
+      `;
+      dDesc.textContent = it.desc || '';
+      const imgs = Array.isArray(it.gallery) ? it.gallery : [];
+      dGallery.innerHTML = imgs.map(u => `<img src="${escapeHtml(u)}" alt="Screenshot" onerror="this.style.display='none'" />`).join('');
+      dBuyBtn.textContent = getStrings().buy;
+      dBuyBtn.onclick = () => buyOnWa(it.id);
+      openModal('detailModal');
+    };
+
+    window.editId = id => {
+      const it = state.items.find(x => x.id === id);
+      if (!it) return;
+      state.editId = id; state.prime = Number(it.prime || 1); state.loginType = it.loginType || 'Facebook';
+      state.server = it.server || 'India';
+      state.uploadedThumbDataUrl = it.thumb || '';
+      state.galleryImages = Array.isArray(it.gallery) ? [...it.gallery] : [];
+      fIdNum.value = it.idNum || '1'; fTitle.value = it.title || ''; fUid.value = it.uid || '';
+      fPrice.value = it.price || ''; fEvo.value = it.evo || ''; fDesc.value = it.desc || ''; fStatus.value = it.status || 'available';
+      if (state.uploadedThumbDataUrl) { fThumbPreview.src = state.uploadedThumbDataUrl; fThumbPreview.style.display = 'block'; }
+      else { fThumbPreview.style.display = 'none'; }
+      renderGalleryEdit(); renderPickers(); openModal('addIdModal');
+    };
+    window.toggleSold = id => { const it = state.items.find(x => x.id === id); if (!it) return; it.status = it.status === 'sold' ? 'available' : 'sold'; saveItems(); renderList(); };
+    window.delId = id => { if (!confirm('Delete?')) return; state.items = state.items.filter(x => x.id !== id); saveItems(); renderList(); };
+
+    headerLogoImg.addEventListener('click', () => {
+      state.tapCount++; clearTimeout(state.tapTimer);
+      if (state.tapCount >= 5) { state.tapCount = 0; accessKeyInput.value = ''; openModal('authModal'); }
+      else state.tapTimer = setTimeout(() => { state.tapCount = 0; }, 1400);
+    });
+    submitAuthBtn.onclick = () => { if (accessKeyInput.value.trim() === ACCESS_CODE) { state.admin = true; localStorage.setItem(KEYS.admin, '1'); renderAdmin(); renderList(); closeModal('authModal'); } };
+    lockVaultBtn.onclick = () => { state.admin = false; localStorage.removeItem(KEYS.admin); renderAdmin(); renderList(); };
+
+    document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeModal(b.dataset.close)));
+    document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { document.querySelectorAll('.tab').forEach(x => x.classList.remove('active')); t.classList.add('active'); state.tab = t.dataset.tab; renderList(); }));
+    sortSelect.addEventListener('change', renderList);
+
+    openLangBtn.onclick = () => { state.pendingLang = state.lang; langSearchInput.value = ''; renderLangList(''); openModal('langModal'); };
+    langSearchInput.addEventListener('input', () => renderLangList(langSearchInput.value));
+    continueLangBtn.onclick = () => { state.lang = state.pendingLang; localStorage.setItem(KEYS.lang, state.lang); localStorage.setItem(KEYS.langPicked, '1'); applyLanguageUI(); renderList(); closeModal('langModal'); };
+
+    openAboutBtn.onclick = () => openModal('aboutModal');
+    aboutTgBtn.onclick = () => window.open(getTgUrl(), '_blank', 'noopener');
+    telegramBtn.onclick = () => window.open(getTgUrl(), '_blank', 'noopener');
+    supportTgBtn.onclick = () => window.open(getTgUrl(), '_blank', 'noopener');
+    sellIdBtn.onclick = () => openModal('sellModal');
+    openSellWaBtn.onclick = () => openWhatsApp('ID Sell:\n' + (sellMsgInput.value.trim() || 'Details'));
+    supportOpenBtn.onclick = () => openModal('supportModal');
+    supportWaBtn.onclick = () => openWhatsApp('Support:\n' + (supportMsgInput.value.trim() || 'Issue'));
+
+    fThumbFile.addEventListener('change', e => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { state.uploadedThumbDataUrl = r.result; fThumbPreview.src = r.result; fThumbPreview.style.display = 'block'; };
+      r.readAsDataURL(f);
+    });
+
+    fGalleryFiles.addEventListener('change', async e => {
+      const files = Array.from(e.target.files || []);
+      for (const f of files) {
+        const dataUrl = await new Promise(resolve => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.readAsDataURL(f);
+        });
+        state.galleryImages.push(dataUrl);
+      }
+      renderGalleryEdit();
+      fGalleryFiles.value = '';
+    });
+
+    openAddIdBtn.onclick = () => {
+      state.editId = null; state.prime = 1; state.loginType = 'Facebook'; state.server = 'India';
+      state.uploadedThumbDataUrl = ''; state.galleryImages = [];
+      fIdNum.value = String(state.items.length + 1);
+      ['fTitle','fUid','fPrice','fEvo','fDesc'].forEach(id => document.getElementById(id).value = '');
+      fThumbPreview.style.display = 'none'; fStatus.value = 'available';
+      renderGalleryEdit(); renderPickers(); openModal('addIdModal');
+    };
+
+    saveIdBtn.onclick = () => {
+      const title = fTitle.value.trim();
+      if (!title) return;
+      const gallery = [...state.galleryImages];
+      const thumb = state.uploadedThumbDataUrl || gallery[0] || '';
+      const item = {
+        idNum: (fIdNum.value.trim() || String(state.items.length + 1)).replace(/^#+/, ''),
+        prime: state.prime, title, uid: fUid.value.trim(), price: Number(fPrice.value || 0),
+        evo: fEvo.value.trim(), loginType: state.loginType, server: state.server,
+        thumb, gallery, desc: fDesc.value.trim(), status: fStatus.value
+      };
+      if (state.editId) {
+        const i = state.items.findIndex(x => x.id === state.editId);
+        if (i > -1) state.items[i] = { ...state.items[i], ...item };
+      } else {
+        state.items.unshift({ id: 'id_' + Date.now(), ...item, createdAt: Date.now() });
+      }
+      saveItems(); renderList(); closeModal('addIdModal');
+    };
+
+    openStudioBtn.onclick = () => {
+      cfgBrandTitle.value = localStorage.getItem(KEYS.brandTitle) || 'Prince FF Store';
+      cfgAvailLabel.value = localStorage.getItem(KEYS.availLabel) || '';
+      cfgSoldLabel.value = localStorage.getItem(KEYS.soldLabel) || '';
+      cfgTgUrl.value = getTgUrl(); cfgUrlInput.value = localStorage.getItem(KEYS.cfgUrl) || '';
+      cfgGistId.value = localStorage.getItem(KEYS.gistId) || ''; cfgGhToken.value = state.runtimeToken || '';
+      logoUrlInput.value = localStorage.getItem(KEYS.logo) || DEFAULT_LOGO;
+      bgZoomRange.value = localStorage.getItem(KEYS.bgZoom) || '1.15'; bgBlurRange.value = localStorage.getItem(KEYS.bgBlur) || '6';
+      openModal('studioModal');
+    };
+    bgFileInput.addEventListener('change', e => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { bgPreview.src = r.result; bgPreview.dataset.dataUrl = r.result; }; r.readAsDataURL(f); });
+    saveStudioBtn.onclick = () => {
+      localStorage.setItem(KEYS.brandTitle, cfgBrandTitle.value.trim() || 'Prince FF Store');
+      if (cfgAvailLabel.value.trim()) localStorage.setItem(KEYS.availLabel, cfgAvailLabel.value.trim());
+      if (cfgSoldLabel.value.trim()) localStorage.setItem(KEYS.soldLabel, cfgSoldLabel.value.trim());
+      if (cfgTgUrl.value.trim()) localStorage.setItem(KEYS.tgUrl, cfgTgUrl.value.trim());
+      if (cfgUrlInput.value.trim()) localStorage.setItem(KEYS.cfgUrl, cfgUrlInput.value.trim());
+      if (cfgGistId.value.trim()) localStorage.setItem(KEYS.gistId, cfgGistId.value.trim());
+      state.runtimeToken = cfgGhToken.value.trim();
+      if (logoUrlInput.value.trim()) localStorage.setItem(KEYS.logo, logoUrlInput.value.trim());
+      const bg = bgPreview.dataset.dataUrl || localStorage.getItem(KEYS.bgImg) || '';
+      if (bg) localStorage.setItem(KEYS.bgImg, bg);
+      localStorage.setItem(KEYS.bgZoom, bgZoomRange.value); localStorage.setItem(KEYS.bgBlur, bgBlurRange.value);
+      delete bgPreview.dataset.dataUrl; applyVisuals(); renderList(); closeModal('studioModal');
+    };
+    resetStudioBtn.onclick = () => { [KEYS.cfgUrl, KEYS.gistId, KEYS.tgUrl, KEYS.brandTitle, KEYS.availLabel, KEYS.soldLabel, KEYS.logo, KEYS.bgImg, KEYS.bgZoom, KEYS.bgBlur].forEach(k => localStorage.removeItem(k)); delete bgPreview.dataset.dataUrl; applyVisuals(); renderList(); };
+
+    pushGistBtn.onclick = async () => {
+      const gistId = (localStorage.getItem(KEYS.gistId) || '').trim();
+      const token = (state.runtimeToken || cfgGhToken?.value || '').trim();
+      if (!gistId || !token) return alert('Gist ID aur Token daalein.');
+      const payload = { splashLogo: localStorage.getItem(KEYS.logo) || DEFAULT_LOGO, telegramUrl: getTgUrl(), brandTitle: localStorage.getItem(KEYS.brandTitle) || 'Prince FF Store', availLabel: getAvailLabel(), soldLabel: getSoldLabel(), items: state.items };
+      try {
+        const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, { method: 'PATCH', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ files: { 'Config.json': { content: JSON.stringify(payload, null, 2) } } }) });
+        alert(res.ok ? 'Synced to all users.' : 'Sync failed (' + res.status + ').');
+      } catch (_) { alert('Network error.'); }
+    };
+
+    exportBackupBtn.onclick = () => {
+      const legacySnapshot = {}; LEGACY_KEYS.forEach(k => { legacySnapshot[k] = localStorage.getItem(k) || null; });
+      const blob = new Blob([JSON.stringify({ items: state.items, legacySnapshot }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'prince-ff-store-v1-v39.json'; a.click(); URL.revokeObjectURL(url);
+    };
+    importJsonInput.addEventListener('change', e => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { applyCloudPayload(JSON.parse(r.result)); alert('Imported.'); } catch (_) { alert('Invalid JSON.'); } }; r.readAsText(f); });
+
+    window.addEventListener('online', () => { applyLogo(localStorage.getItem(KEYS.logo) || DEFAULT_LOGO); syncRemoteConfig(); });
+    window.addEventListener('offline', () => applyLogo(OFFLINE_LOGO));
+
+    renderPickers(); applyVisuals(); syncRemoteConfig(); renderAdmin(); renderList();
+
+    let pct = 0;
+    const t = setInterval(() => {
+      pct += 25;
+      splashBar.style.width = Math.min(pct, 100) + '%';
+      splashStatus.textContent = pct >= 100 ? 'READY' : `LOADING ${pct}%`;
+      if (pct >= 100) {
+        clearInterval(t);
+        setTimeout(() => {
+          splash.classList.add('hide');
+          if (!localStorage.getItem(KEYS.langPicked)) { state.pendingLang = state.lang; renderLangList(''); openModal('langModal'); }
+        }, 240);
+      }
+    }, 160);
+  </script>
+</body>
+</html>
